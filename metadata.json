@@ -1,0 +1,6 @@
+{
+  "name": "Q-SWARM",
+  "description": "Quantum AI Powered Autonomous Drone Swarm Coordination System for Disaster Response",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

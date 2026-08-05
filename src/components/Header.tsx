@@ -4,7 +4,7 @@
  */
 
 import React from 'react';
-import { Cpu, CloudRain, Sun, Wind, Clock, ShieldAlert } from 'lucide-react';
+import { Moon, Sun, Wind } from 'lucide-react';
 
 interface HeaderProps {
   activeTab: string;
@@ -13,6 +13,8 @@ interface HeaderProps {
   elapsedTime: number;
   weatherRisk: boolean;
   windSpeed: number;
+  theme: 'dark' | 'light';
+  setTheme: (theme: 'dark' | 'light') => void;
 }
 
 export default function Header({
@@ -22,6 +24,8 @@ export default function Header({
   elapsedTime,
   weatherRisk,
   windSpeed,
+  theme,
+  setTheme,
 }: HeaderProps) {
   // Format seconds into HH:MM:SS
   const formatTime = (totalSeconds: number) => {
@@ -44,8 +48,10 @@ export default function Header({
     { id: 'settings', label: 'Settings' },
   ];
 
+  const isDark = theme === 'dark';
+
   return (
-    <header className="h-16 md:h-14 border-b border-white/5 bg-[#0F172A]/50 backdrop-blur-md flex flex-col md:flex-row items-center justify-between px-4 z-20 shrink-0 gap-3 md:gap-0">
+    <header className={`h-16 md:h-14 border-b backdrop-blur-md flex flex-col md:flex-row items-center justify-between px-4 z-20 shrink-0 gap-3 md:gap-0 ${isDark ? 'border-white/5 bg-[#0F172A]/60 text-white' : 'border-slate-200 bg-white/80 text-slate-900'}`}>
       {/* Brand Logo & Name */}
       <div className="flex items-center space-x-3">
         <div className="w-8 h-8 bg-cyan-500 rounded-sm flex items-center justify-center shadow-[0_0_15px_rgba(6,182,212,0.4)] shrink-0">
@@ -53,10 +59,10 @@ export default function Header({
         </div>
         <div className="flex flex-col">
           <div className="flex items-center space-x-2">
-            <span className="text-white font-bold tracking-tighter text-sm uppercase">Q-Swarm</span>
+            <span className={`font-bold tracking-tighter text-sm uppercase ${isDark ? 'text-white' : 'text-slate-900'}`}>Q-Swarm</span>
             <span className="text-[9px] bg-cyan-500/10 text-cyan-400 px-1 rounded border border-cyan-500/20 font-mono">v4.0 QAOA</span>
           </div>
-          <span className="text-[10px] text-slate-500 font-medium tracking-wide">Quantum Swarm Coordination System</span>
+          <span className={`text-[10px] font-medium tracking-wide ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>Quantum Swarm Coordination System</span>
         </div>
       </div>
 
@@ -71,7 +77,9 @@ export default function Header({
               className={`pb-2 md:pb-1 transition-all duration-200 cursor-pointer ${
                 isActive
                   ? 'text-cyan-400 border-b-2 border-cyan-400 font-black'
-                  : 'text-slate-400 hover:text-white border-b-2 border-transparent'
+                  : isDark
+                    ? 'text-slate-400 hover:text-white border-b-2 border-transparent'
+                    : 'text-slate-500 hover:text-slate-900 border-b-2 border-transparent'
               }`}
             >
               {item.label}
@@ -83,7 +91,15 @@ export default function Header({
       {/* Top-Right Mission Status HUD */}
       <div className="flex items-center space-x-4">
         {/* Weather Indicator */}
-        <div className="hidden lg:flex items-center space-x-2 text-xs font-medium text-slate-400">
+        <button
+          onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+          className={`flex items-center gap-2 rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] transition ${isDark ? 'border-cyan-500/25 bg-cyan-500/10 text-cyan-300' : 'border-slate-300 bg-slate-100 text-slate-700'}`}
+        >
+          {isDark ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
+          {isDark ? 'Dark' : 'Light'}
+        </button>
+
+        <div className={`hidden lg:flex items-center space-x-2 text-xs font-medium ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
           {windSpeed > 20 ? (
             <Wind className="w-3.5 h-3.5 text-amber-500 animate-pulse" />
           ) : (
@@ -94,13 +110,13 @@ export default function Header({
 
         {/* Live Timer Card */}
         <div className="text-right">
-          <div className="text-[9px] uppercase text-slate-500 font-bold tracking-widest">Timer</div>
-          <div className="text-xs font-mono text-white tracking-wider">
+          <div className={`text-[9px] uppercase font-bold tracking-widest ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>Timer</div>
+          <div className={`text-xs font-mono tracking-wider ${isDark ? 'text-white' : 'text-slate-900'}`}>
             {formatTime(elapsedTime)}.04
           </div>
         </div>
 
-        <div className="w-px h-8 bg-white/10 hidden sm:block"></div>
+        <div className={`w-px h-8 hidden sm:block ${isDark ? 'bg-white/10' : 'bg-slate-300'}`}></div>
 
         {/* Active Status Indicator */}
         <div className="bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded flex items-center space-x-2">

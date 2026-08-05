@@ -1,13 +1,282 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>My Google AI Studio App</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
-</html>
 
+<head>
+
+  <meta charset="UTF-8" />
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  />
+
+  <meta
+    name="theme-color"
+    content="#020817"
+  />
+
+  <meta
+    name="description"
+    content="Quantum Swarm AI - Multi Drone Rescue Coordination Platform"
+  />
+
+  <meta
+    name="keywords"
+    content="AI, Quantum, Drone, Rescue, Disaster, QAOA, Swarm, FastAPI"
+  />
+
+  <meta
+    name="author"
+    content="Quantum Swarm Team"
+  />
+
+  <link
+    rel="icon"
+    href="/drone.svg"
+  />
+
+  <link
+    rel="preconnect"
+    href="https://fonts.googleapis.com"
+  />
+
+  <link
+    rel="preconnect"
+    href="https://fonts.gstatic.com"
+    crossorigin
+  />
+
+  <link
+    href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;800&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <title>
+    🚁 Quantum Swarm AI | Disaster Rescue Command Center
+  </title>
+
+  <style>
+
+    html,
+    body{
+
+      margin:0;
+
+      width:100%;
+
+      height:100%;
+
+      overflow:hidden;
+
+      background:#030712;
+
+      font-family:Inter,sans-serif;
+
+    }
+
+    #root{
+
+      width:100%;
+
+      height:100%;
+
+      position:relative;
+
+      z-index:2;
+
+    }
+
+    /* Initial Loading Screen */
+
+    #loader{
+
+      position:fixed;
+
+      inset:0;
+
+      display:flex;
+
+      justify-content:center;
+
+      align-items:center;
+
+      flex-direction:column;
+
+      background:
+      radial-gradient(circle at center,#081526,#020617);
+
+      z-index:999999;
+
+      transition:1s;
+
+    }
+
+    .loader-circle{
+
+      width:90px;
+
+      height:90px;
+
+      border-radius:50%;
+
+      border:5px solid rgba(255,255,255,.12);
+
+      border-top:5px solid #00E5FF;
+
+      animation:spin 1s linear infinite;
+
+      box-shadow:
+      0 0 30px cyan;
+
+    }
+
+    @keyframes spin{
+
+      100%{
+
+        transform:rotate(360deg);
+
+      }
+
+    }
+
+    .loader-title{
+
+      margin-top:30px;
+
+      color:#00E5FF;
+
+      font-size:30px;
+
+      font-family:Orbitron,sans-serif;
+
+      letter-spacing:4px;
+
+      animation:pulse 2s infinite;
+
+    }
+
+    .loader-sub{
+
+      margin-top:10px;
+
+      color:#9CA3AF;
+
+      font-size:14px;
+
+      letter-spacing:2px;
+
+    }
+
+    @keyframes pulse{
+
+      0%,100%{
+
+        opacity:1;
+
+      }
+
+      50%{
+
+        opacity:.55;
+
+      }
+
+    }
+
+    /* Animated Background */
+
+    .stars{
+
+      position:fixed;
+
+      inset:0;
+
+      background-image:
+
+      radial-gradient(circle,#ffffff33 1px,transparent 1px);
+
+      background-size:60px 60px;
+
+      animation:starsMove 60s linear infinite;
+
+      z-index:0;
+
+    }
+
+    @keyframes starsMove{
+
+      from{
+
+        transform:translateY(0);
+
+      }
+
+      to{
+
+        transform:translateY(-600px);
+
+      }
+
+    }
+
+  </style>
+
+</head>
+
+<body>
+
+<div class="stars"></div>
+
+<div id="loader">
+
+    <div class="loader-circle"></div>
+
+    <div class="loader-title">
+
+        QUANTUM SWARM AI
+
+    </div>
+
+    <div class="loader-sub">
+
+        Initializing Quantum Rescue Network...
+
+    </div>
+
+</div>
+
+<div id="root"></div>
+
+<script>
+
+window.addEventListener("load",()=>{
+
+setTimeout(()=>{
+
+const loader=document.getElementById("loader");
+
+loader.style.opacity="0";
+
+loader.style.pointerEvents="none";
+
+setTimeout(()=>{
+
+loader.remove();
+
+},1000);
+
+},1800);
+
+});
+
+</script>
+
+<script
+type="module"
+src="/src/main.tsx">
+</script>
+
+</body>
+
+</html>

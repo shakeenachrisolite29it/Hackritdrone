@@ -1,96 +1,1760 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+/* =========================================================
+   QUANTUM SWARM COMMAND CENTER UI
+   PART 1
+========================================================= */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Orbitron:wght@400;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-@keyframes scanline {
-  0% { transform: translateY(-100%); }
-  100% { transform: translateY(100%); }
+/* =========================================================
+   ROOT COLORS
+========================================================= */
+
+:root{
+
+--bg:#020617;
+
+--bg2:#07111d;
+
+--panel:rgba(8,18,35,.72);
+
+--panel-light:rgba(255,255,255,.06);
+
+--glass:rgba(255,255,255,.08);
+
+--border:rgba(0,255,255,.18);
+
+--cyan:#00E5FF;
+
+--blue:#3B82F6;
+
+--purple:#8B5CF6;
+
+--green:#00FF88;
+
+--yellow:#FFC857;
+
+--danger:#FF4D6D;
+
+--text:#ECF8FF;
+
+--muted:#94A3B8;
+
+--shadow:0 25px 60px rgba(0,0,0,.45);
+
 }
 
-@keyframes radar {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
+/* =========================================================
+   RESET
+========================================================= */
+
+*{
+
+margin:0;
+
+padding:0;
+
+box-sizing:border-box;
+
 }
 
-/* Custom styles for professional telemetry and mission telemetry panels */
-.hud-glass {
-  background: rgba(15, 23, 42, 0.55);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  box-shadow: 0 12px 40px -12px rgba(0, 0, 0, 0.75);
-  border-radius: 6px;
+html{
+
+scroll-behavior:smooth;
+
+font-size:17px;
+
 }
 
-.hud-glass-green {
-  background: rgba(15, 23, 42, 0.55);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(16, 185, 129, 0.15);
-  box-shadow: 0 12px 40px -12px rgba(0, 0, 0, 0.75);
-  border-radius: 6px;
+body{
+
+font-family:Inter,sans-serif;
+
+background:
+
+radial-gradient(circle at 20% 20%,rgba(0,255,255,.08),transparent 30%),
+
+radial-gradient(circle at 80% 30%,rgba(130,0,255,.08),transparent 35%),
+
+radial-gradient(circle at 50% 80%,rgba(0,120,255,.08),transparent 35%),
+
+linear-gradient(135deg,#020617,#08111d,#030712,#000814);
+
+background-size:400% 400%;
+
+animation:aurora 20s ease infinite;
+
+color:var(--text);
+
+min-height:100vh;
+
+overflow-x:hidden;
+
+position:relative;
+
 }
 
-.hud-glass-red {
-  background: rgba(15, 23, 42, 0.55);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(239, 68, 68, 0.15);
-  box-shadow: 0 12px 40px -12px rgba(0, 0, 0, 0.75);
-  border-radius: 6px;
+/* =========================================================
+   AURORA
+========================================================= */
+
+@keyframes aurora{
+
+0%{
+
+background-position:0% 50%;
+
 }
 
-.glow-blue {
-  box-shadow: 0 0 15px rgba(6, 182, 212, 0.2);
+50%{
+
+background-position:100% 50%;
+
 }
 
-.glow-green {
-  box-shadow: 0 0 15px rgba(16, 185, 129, 0.2);
+100%{
+
+background-position:0% 50%;
+
 }
 
-.glow-red {
-  box-shadow: 0 0 15px rgba(239, 68, 68, 0.2);
 }
 
-/* Scrollbar customization */
-::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+/* =========================================================
+   FLOATING PARTICLES
+========================================================= */
+
+body::before{
+
+content:"";
+
+position:fixed;
+
+inset:0;
+
+pointer-events:none;
+
+background-image:
+
+radial-gradient(circle,var(--cyan) 1px,transparent 1px);
+
+background-size:80px 80px;
+
+opacity:.15;
+
+animation:particles 25s linear infinite;
+
 }
 
-::-webkit-scrollbar-track {
-  background: rgba(2, 6, 23, 0.5);
+@keyframes particles{
+
+0%{
+
+transform:translateY(0);
+
 }
 
-::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 3px;
+100%{
+
+transform:translateY(-120px);
+
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(6, 182, 212, 0.4);
 }
 
-/* Radar scan background effect */
-.radar-grid {
-  background-image: 
-    radial-gradient(circle, rgba(255, 255, 255, 0.015) 1px, transparent 1px),
-    linear-gradient(rgba(255, 255, 255, 0.005) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.005) 1px, transparent 1px);
-  background-size: 60px 60px, 15px 15px, 15px 15px;
-  background-position: center;
+/* =========================================================
+   GRID
+========================================================= */
+
+body::after{
+
+content:"";
+
+position:fixed;
+
+inset:0;
+
+pointer-events:none;
+
+background-image:
+
+linear-gradient(rgba(0,255,255,.04) 1px,transparent 1px),
+
+linear-gradient(90deg,rgba(0,255,255,.04) 1px,transparent 1px);
+
+background-size:45px 45px;
+
+animation:gridMove 12s linear infinite;
+
+opacity:.35;
+
 }
 
-.crt-scanlines {
-  position: relative;
-  overflow: hidden;
+@keyframes gridMove{
+
+from{
+
+background-position:0 0;
+
 }
 
-.crt-scanlines::after {
-  content: " ";
-  display: block;
-  position: absolute;
-  top: 0; left: 0; bottom: 0; right: 0;
-  background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
-  z-index: 10;
-  background-size: 100% 4px, 6px 100%;
-  pointer-events: none;
+to{
+
+background-position:45px 45px;
+
+}
+
+}
+
+/* =========================================================
+   TYPOGRAPHY
+========================================================= */
+
+h1,h2,h3,h4{
+
+font-family:Orbitron,sans-serif;
+
+font-weight:700;
+
+letter-spacing:1px;
+
+}
+
+.text-xs{
+
+font-size:.88rem!important;
+
+}
+
+.text-sm{
+
+font-size:1rem!important;
+
+}
+
+.text-base{
+
+font-size:1.06rem!important;
+
+}
+
+.text-lg{
+
+font-size:1.2rem!important;
+
+}
+
+.text-xl{
+
+font-size:1.35rem!important;
+
+}
+
+.title{
+
+font-size:42px;
+
+color:var(--cyan);
+
+text-shadow:
+
+0 0 10px cyan,
+
+0 0 30px cyan,
+
+0 0 60px cyan;
+
+}
+/* =========================================================
+   PART 2
+   GLASS PANELS
+========================================================= */
+
+.hud-glass{
+
+background:rgba(10,18,35,.72);
+
+backdrop-filter:blur(22px);
+
+-webkit-backdrop-filter:blur(22px);
+
+border:1px solid rgba(0,229,255,.15);
+
+border-radius:18px;
+
+box-shadow:
+
+0 15px 50px rgba(0,0,0,.45),
+
+0 0 25px rgba(0,229,255,.06);
+
+transition:.35s;
+
+position:relative;
+
+overflow:hidden;
+
+}
+
+.hud-glass::before{
+
+content:"";
+
+position:absolute;
+
+left:-120%;
+
+top:0;
+
+width:60%;
+
+height:100%;
+
+background:
+
+linear-gradient(
+
+90deg,
+
+transparent,
+
+rgba(255,255,255,.12),
+
+transparent);
+
+transition:1s;
+
+}
+
+.hud-glass:hover::before{
+
+left:130%;
+
+}
+
+.hud-glass:hover{
+
+transform:translateY(-5px);
+
+box-shadow:
+
+0 0 25px rgba(0,229,255,.25),
+
+0 0 50px rgba(0,229,255,.12),
+
+0 18px 60px rgba(0,0,0,.55);
+
+}
+
+/* =========================================================
+   GREEN GLASS
+========================================================= */
+
+.hud-glass-green{
+
+background:rgba(0,30,18,.65);
+
+border:1px solid rgba(0,255,140,.25);
+
+backdrop-filter:blur(20px);
+
+border-radius:18px;
+
+box-shadow:
+
+0 0 30px rgba(0,255,140,.12);
+
+transition:.3s;
+
+}
+
+.hud-glass-green:hover{
+
+transform:translateY(-4px);
+
+box-shadow:
+
+0 0 45px rgba(0,255,140,.35);
+
+}
+
+/* =========================================================
+   RED GLASS
+========================================================= */
+
+.hud-glass-red{
+
+background:rgba(40,8,15,.70);
+
+border:1px solid rgba(255,70,90,.25);
+
+backdrop-filter:blur(20px);
+
+border-radius:18px;
+
+transition:.3s;
+
+}
+
+.hud-glass-red:hover{
+
+box-shadow:
+
+0 0 40px rgba(255,70,90,.35);
+
+}
+
+/* =========================================================
+   STATUS CARDS
+========================================================= */
+
+.status-card{
+
+background:
+
+linear-gradient(
+
+145deg,
+
+rgba(8,20,38,.95),
+
+rgba(5,10,22,.88));
+
+border-left:5px solid var(--cyan);
+
+border-radius:16px;
+
+padding:18px;
+
+transition:.3s;
+
+box-shadow:
+
+0 12px 30px rgba(0,0,0,.35);
+
+}
+
+.status-card:hover{
+
+transform:translateY(-6px);
+
+box-shadow:
+
+0 0 35px rgba(0,229,255,.25);
+
+}
+
+/* =========================================================
+   INFO PANEL
+========================================================= */
+
+.info-panel{
+
+background:
+
+linear-gradient(
+
+135deg,
+
+rgba(255,255,255,.04),
+
+rgba(255,255,255,.01));
+
+border-radius:15px;
+
+padding:18px;
+
+border:1px solid rgba(255,255,255,.08);
+
+}
+
+/* =========================================================
+   BORDER GLOW
+========================================================= */
+
+.glow-blue{
+
+box-shadow:
+
+0 0 12px rgba(0,229,255,.35),
+
+0 0 35px rgba(0,229,255,.12);
+
+}
+
+.glow-green{
+
+box-shadow:
+
+0 0 12px rgba(0,255,120,.35),
+
+0 0 35px rgba(0,255,120,.12);
+
+}
+
+.glow-red{
+
+box-shadow:
+
+0 0 12px rgba(255,80,90,.35),
+
+0 0 35px rgba(255,80,90,.12);
+
+}
+
+/* =========================================================
+   HOVER SCALE
+========================================================= */
+
+.hover-card{
+
+transition:.35s;
+
+}
+
+.hover-card:hover{
+
+transform:
+
+translateY(-6px)
+
+scale(1.02);
+
+}
+
+/* =========================================================
+   NEON BORDER
+========================================================= */
+
+.neon-border{
+
+border:1px solid transparent;
+
+background:
+
+linear-gradient(#07111d,#07111d) padding-box,
+
+linear-gradient(
+
+90deg,
+
+#00E5FF,
+
+#3B82F6,
+
+#8B5CF6,
+
+#00E5FF)
+
+border-box;
+
+border-radius:18px;
+
+animation:borderFlow 5s linear infinite;
+
+}
+
+@keyframes borderFlow{
+
+0%{
+
+filter:hue-rotate(0deg);
+
+}
+
+100%{
+
+filter:hue-rotate(360deg);
+
+}
+
+}
+
+/* =========================================================
+   METRIC CARD
+========================================================= */
+
+.metric-card{
+
+padding:20px;
+
+border-radius:18px;
+
+background:
+
+linear-gradient(
+
+145deg,
+
+rgba(255,255,255,.05),
+
+rgba(255,255,255,.02));
+
+border:1px solid rgba(255,255,255,.08);
+
+transition:.35s;
+
+}
+
+.metric-card:hover{
+
+box-shadow:
+
+0 0 30px rgba(0,229,255,.18);
+
+transform:translateY(-4px);
+
+}
+
+/* =========================================================
+   ICON CIRCLE
+========================================================= */
+
+.icon-circle{
+
+width:58px;
+
+height:58px;
+
+border-radius:50%;
+
+display:flex;
+
+justify-content:center;
+
+align-items:center;
+
+background:
+
+linear-gradient(
+
+135deg,
+
+var(--cyan),
+
+var(--blue));
+
+color:white;
+
+font-size:24px;
+
+box-shadow:
+
+0 0 18px rgba(0,229,255,.35);
+
+}
+
+/* =========================================================
+   DIVIDER
+========================================================= */
+
+.divider{
+
+height:1px;
+
+background:
+
+linear-gradient(
+
+90deg,
+
+transparent,
+
+rgba(0,229,255,.5),
+
+transparent);
+
+margin:18px 0;
+
+}
+/* =========================================================
+   PART 3
+   MISSION MAP + DRONES
+========================================================= */
+
+/* Mission Map */
+
+.mission-map{
+
+position:relative;
+
+width:100%;
+
+height:100%;
+
+overflow:hidden;
+
+border-radius:20px;
+
+background:
+
+radial-gradient(circle at center,#0a1b32,#030712);
+
+}
+
+/* Animated Tactical Grid */
+
+.mission-map::before{
+
+content:"";
+
+position:absolute;
+
+inset:0;
+
+background-image:
+
+linear-gradient(rgba(0,255,255,.06) 1px,transparent 1px),
+
+linear-gradient(90deg,rgba(0,255,255,.06) 1px,transparent 1px);
+
+background-size:40px 40px;
+
+animation:gridScroll 10s linear infinite;
+
+pointer-events:none;
+
+}
+
+@keyframes gridScroll{
+
+from{
+
+background-position:0 0;
+
+}
+
+to{
+
+background-position:40px 40px;
+
+}
+
+}
+
+/* =========================================================
+   RADAR
+========================================================= */
+
+.radar{
+
+position:absolute;
+
+inset:0;
+
+pointer-events:none;
+
+overflow:hidden;
+
+}
+
+.radar::before{
+
+content:"";
+
+position:absolute;
+
+left:50%;
+
+top:50%;
+
+width:900px;
+
+height:900px;
+
+transform:translate(-50%,-50%);
+
+border-radius:50%;
+
+background:
+
+conic-gradient(
+
+transparent,
+
+rgba(0,255,255,.35),
+
+transparent);
+
+animation:radarSpin 6s linear infinite;
+
+}
+
+@keyframes radarSpin{
+
+100%{
+
+transform:
+
+translate(-50%,-50%)
+
+rotate(360deg);
+
+}
+
+}
+
+/* =========================================================
+   DRONE
+========================================================= */
+
+.drone{
+
+position:absolute;
+
+width:22px;
+
+height:22px;
+
+border-radius:50%;
+
+background:#00E5FF;
+
+border:2px solid white;
+
+box-shadow:
+
+0 0 12px cyan,
+
+0 0 35px cyan;
+
+animation:
+
+droneFloat 2s ease-in-out infinite,
+
+dronePulse 2s infinite;
+
+transition:.3s;
+
+cursor:pointer;
+
+}
+
+.drone:hover{
+
+transform:scale(1.4);
+
+box-shadow:
+
+0 0 25px cyan,
+
+0 0 60px cyan;
+
+}
+
+@keyframes droneFloat{
+
+0%,100%{
+
+transform:translateY(0);
+
+}
+
+50%{
+
+transform:translateY(-5px);
+
+}
+
+}
+
+@keyframes dronePulse{
+
+0%{
+
+box-shadow:
+
+0 0 10px cyan;
+
+}
+
+50%{
+
+box-shadow:
+
+0 0 30px cyan,
+
+0 0 60px cyan;
+
+}
+
+100%{
+
+box-shadow:
+
+0 0 10px cyan;
+
+}
+
+}
+
+/* =========================================================
+   DRONE PATH
+========================================================= */
+
+.drone-path{
+
+stroke:#00E5FF;
+
+stroke-width:3;
+
+fill:none;
+
+stroke-linecap:round;
+
+stroke-dasharray:8;
+
+animation:pathFlow 1s linear infinite;
+
+}
+
+@keyframes pathFlow{
+
+to{
+
+stroke-dashoffset:-16;
+
+}
+
+}
+
+/* =========================================================
+   VICTIM
+========================================================= */
+
+.victim{
+
+position:absolute;
+
+width:18px;
+
+height:18px;
+
+border-radius:50%;
+
+background:#FF4D6D;
+
+box-shadow:
+
+0 0 15px red,
+
+0 0 30px red;
+
+animation:victimPulse 1.2s infinite;
+
+}
+
+@keyframes victimPulse{
+
+0%{
+
+transform:scale(1);
+
+opacity:1;
+
+}
+
+50%{
+
+transform:scale(1.35);
+
+opacity:.75;
+
+}
+
+100%{
+
+transform:scale(1);
+
+opacity:1;
+
+}
+
+}
+
+/* =========================================================
+   SAFE VICTIM
+========================================================= */
+
+.victim-safe{
+
+background:#00FF88;
+
+box-shadow:
+
+0 0 15px #00FF88,
+
+0 0 35px #00FF88;
+
+}
+
+/* =========================================================
+   NO FLY ZONE
+========================================================= */
+
+.no-fly-zone{
+
+position:absolute;
+
+border-radius:50%;
+
+border:2px dashed red;
+
+background:
+
+rgba(255,0,0,.12);
+
+animation:noFlyPulse 3s infinite;
+
+}
+
+@keyframes noFlyPulse{
+
+0%{
+
+transform:scale(1);
+
+}
+
+50%{
+
+transform:scale(1.05);
+
+}
+
+100%{
+
+transform:scale(1);
+
+}
+
+}
+
+/* =========================================================
+   OBSTACLE
+========================================================= */
+
+.obstacle{
+
+position:absolute;
+
+background:
+
+linear-gradient(
+
+145deg,
+
+#374151,
+
+#111827);
+
+border:1px solid rgba(255,255,255,.1);
+
+border-radius:10px;
+
+box-shadow:
+
+0 0 15px rgba(0,0,0,.45);
+
+}
+
+/* =========================================================
+   BASE
+========================================================= */
+
+.base-station{
+
+position:absolute;
+
+width:28px;
+
+height:28px;
+
+border-radius:50%;
+
+background:#00FF88;
+
+box-shadow:
+
+0 0 20px #00FF88,
+
+0 0 60px #00FF88;
+
+animation:basePulse 2s infinite;
+
+}
+
+@keyframes basePulse{
+
+0%{
+
+transform:scale(1);
+
+}
+
+50%{
+
+transform:scale(1.2);
+
+}
+
+100%{
+
+transform:scale(1);
+
+}
+
+}
+
+/* =========================================================
+   HOSPITAL
+========================================================= */
+
+.hospital{
+
+position:absolute;
+
+width:28px;
+
+height:28px;
+
+border-radius:50%;
+
+background:#3B82F6;
+
+box-shadow:
+
+0 0 20px #3B82F6,
+
+0 0 60px #3B82F6;
+
+}
+
+/* =========================================================
+   LABEL
+========================================================= */
+
+.map-label{
+
+position:absolute;
+
+padding:4px 10px;
+
+background:rgba(0,0,0,.65);
+
+border:1px solid rgba(0,255,255,.2);
+
+border-radius:8px;
+
+font-size:.8rem;
+
+color:#E5F9FF;
+
+backdrop-filter:blur(8px);
+
+}
+
+/* =========================================================
+   QUANTUM ENERGY
+========================================================= */
+
+.quantum-energy{
+
+position:absolute;
+
+width:250px;
+
+height:250px;
+
+border-radius:50%;
+
+background:
+
+radial-gradient(
+
+circle,
+
+rgba(0,255,255,.25),
+
+transparent);
+
+filter:blur(25px);
+
+animation:energyPulse 5s infinite;
+
+}
+
+@keyframes energyPulse{
+
+0%{
+
+transform:scale(.8);
+
+opacity:.4;
+
+}
+
+50%{
+
+transform:scale(1.3);
+
+opacity:1;
+
+}
+
+100%{
+
+transform:scale(.8);
+
+opacity:.4;
+
+}
+
+}
+/* =========================================================
+   PART 4
+   BUTTONS • LOG TERMINAL • LOADER • RESPONSIVE
+========================================================= */
+
+/* ===========================
+   BUTTONS
+=========================== */
+
+.btn-quantum{
+
+display:inline-flex;
+
+align-items:center;
+
+justify-content:center;
+
+gap:10px;
+
+padding:14px 24px;
+
+border:none;
+
+border-radius:14px;
+
+cursor:pointer;
+
+font-weight:600;
+
+font-size:15px;
+
+font-family:Inter,sans-serif;
+
+color:white;
+
+background:
+
+linear-gradient(
+135deg,
+#00E5FF,
+#3B82F6,
+#8B5CF6);
+
+transition:.35s;
+
+box-shadow:
+0 10px 25px rgba(0,229,255,.30);
+
+}
+
+.btn-quantum:hover{
+
+transform:
+translateY(-3px)
+scale(1.03);
+
+box-shadow:
+0 0 20px cyan,
+0 0 45px rgba(0,229,255,.35);
+
+}
+
+.btn-success{
+
+background:
+
+linear-gradient(
+135deg,
+#00FF88,
+#00C853);
+
+}
+
+.btn-danger{
+
+background:
+
+linear-gradient(
+135deg,
+#FF4D6D,
+#E53935);
+
+}
+
+.btn-warning{
+
+background:
+
+linear-gradient(
+135deg,
+#FFD54F,
+#FF9800);
+
+color:black;
+
+}
+
+/* ===========================
+   INPUTS
+=========================== */
+
+input,
+select,
+textarea{
+
+background:rgba(255,255,255,.05);
+
+border:1px solid rgba(255,255,255,.08);
+
+color:white;
+
+padding:12px;
+
+border-radius:12px;
+
+outline:none;
+
+transition:.3s;
+
+}
+
+input:focus,
+select:focus,
+textarea:focus{
+
+border-color:#00E5FF;
+
+box-shadow:
+0 0 15px rgba(0,229,255,.30);
+
+}
+
+/* ===========================
+   BADGES
+=========================== */
+
+.badge{
+
+padding:6px 12px;
+
+border-radius:999px;
+
+font-size:12px;
+
+font-weight:700;
+
+letter-spacing:.5px;
+
+}
+
+.badge-success{
+
+background:#00FF88;
+
+color:#03140a;
+
+}
+
+.badge-danger{
+
+background:#FF4D6D;
+
+color:white;
+
+}
+
+.badge-warning{
+
+background:#FFD54F;
+
+color:#111;
+
+}
+
+.badge-info{
+
+background:#00E5FF;
+
+color:#03141d;
+
+}
+
+/* ===========================
+   TERMINAL
+=========================== */
+
+.terminal{
+
+background:#020814;
+
+border-radius:18px;
+
+padding:20px;
+
+border:1px solid rgba(0,255,255,.15);
+
+font-family:"JetBrains Mono",monospace;
+
+font-size:14px;
+
+overflow:auto;
+
+height:320px;
+
+box-shadow:
+
+0 0 30px rgba(0,0,0,.40);
+
+}
+
+.terminal-line{
+
+margin-bottom:8px;
+
+white-space:pre-wrap;
+
+animation:terminalFade .4s ease;
+
+}
+
+@keyframes terminalFade{
+
+from{
+
+opacity:0;
+
+transform:translateX(-15px);
+
+}
+
+to{
+
+opacity:1;
+
+transform:none;
+
+}
+
+}
+
+.log-info{
+
+color:#00E5FF;
+
+}
+
+.log-success{
+
+color:#00FF88;
+
+}
+
+.log-warning{
+
+color:#FFD54F;
+
+}
+
+.log-error{
+
+color:#FF4D6D;
+
+}
+
+.log-quantum{
+
+color:#B388FF;
+
+}
+
+/* ===========================
+   LOADING
+=========================== */
+
+.loader{
+
+width:70px;
+
+height:70px;
+
+border-radius:50%;
+
+border:4px solid rgba(255,255,255,.15);
+
+border-top-color:#00E5FF;
+
+animation:spin 1s linear infinite;
+
+}
+
+@keyframes spin{
+
+100%{
+
+transform:rotate(360deg);
+
+}
+
+}
+
+.loading-text{
+
+font-family:Orbitron;
+
+letter-spacing:4px;
+
+color:#00E5FF;
+
+font-size:18px;
+
+}
+
+.loading-text::after{
+
+content:"";
+
+animation:dots 2s infinite;
+
+}
+
+@keyframes dots{
+
+0%{content:"";}
+
+25%{content:".";}
+
+50%{content:"..";}
+
+75%{content:"...";}
+
+100%{content:"";}
+
+}
+
+/* ===========================
+   SCROLLBAR
+=========================== */
+
+::-webkit-scrollbar{
+
+width:8px;
+
+height:8px;
+
+}
+
+::-webkit-scrollbar-track{
+
+background:#07111d;
+
+}
+
+::-webkit-scrollbar-thumb{
+
+background:
+
+linear-gradient(
+180deg,
+#00E5FF,
+#3B82F6);
+
+border-radius:999px;
+
+}
+
+::-webkit-scrollbar-thumb:hover{
+
+background:#00E5FF;
+
+}
+
+/* ===========================
+   TABLE
+=========================== */
+
+table{
+
+width:100%;
+
+border-collapse:collapse;
+
+}
+
+th{
+
+padding:14px;
+
+background:rgba(255,255,255,.05);
+
+font-family:Orbitron;
+
+text-align:left;
+
+}
+
+td{
+
+padding:12px;
+
+border-bottom:1px solid rgba(255,255,255,.05);
+
+}
+
+tr:hover{
+
+background:rgba(255,255,255,.03);
+
+}
+
+/* ===========================
+   FADE ANIMATION
+=========================== */
+
+.fade-in{
+
+animation:fadeIn .6s ease;
+
+}
+
+@keyframes fadeIn{
+
+from{
+
+opacity:0;
+
+transform:translateY(20px);
+
+}
+
+to{
+
+opacity:1;
+
+transform:none;
+
+}
+
+}
+
+/* ===========================
+   FLOAT ANIMATION
+=========================== */
+
+.float{
+
+animation:float 4s ease-in-out infinite;
+
+}
+
+@keyframes float{
+
+0%,100%{
+
+transform:translateY(0);
+
+}
+
+50%{
+
+transform:translateY(-8px);
+
+}
+
+}
+
+/* ===========================
+   RESPONSIVE
+=========================== */
+
+@media(max-width:1200px){
+
+.title{
+
+font-size:34px;
+
+}
+
+}
+
+@media(max-width:992px){
+
+.hud-glass{
+
+padding:16px;
+
+}
+
+.metric-card{
+
+padding:16px;
+
+}
+
+}
+
+@media(max-width:768px){
+
+body{
+
+font-size:15px;
+
+}
+
+.title{
+
+font-size:28px;
+
+}
+
+.btn-quantum{
+
+width:100%;
+
+}
+
+.terminal{
+
+height:220px;
+
+}
+
+}
+
+@media(max-width:480px){
+
+.title{
+
+font-size:24px;
+
+}
+
+.metric-card{
+
+padding:12px;
+
+}
+
+.hud-glass{
+
+border-radius:14px;
+
+}
+
 }

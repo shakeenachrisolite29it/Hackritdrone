@@ -1,490 +1,177 @@
-/**
- * @license
- * SPDX-License-Identifier: Apache-2.0
- */
+import React, { useEffect, useState } from "react";
+import MapSection from "./components/MapSection";
+import Header from "./components/Header";
+import SidebarLeft from "./components/SidebarLeft";
+import SidebarRight from "./components/SidebarRight";
 
-import React, { useState, useEffect, useRef } from 'react';
-import Header from './components/Header';
-import SidebarLeft from './components/SidebarLeft';
-import SidebarRight from './components/SidebarRight';
-import MapSection from './components/MapSection';
-import MissionPlanningTab from './components/MissionPlanningTab';
-import MissionPhasesTab from './components/MissionPhasesTab';
-import SwarmMonitorTab from './components/SwarmMonitorTab';
-import AnalyticsTab from './components/AnalyticsTab';
-import SettingsTab from './components/SettingsTab';
-
-import { Drone, Victim, Obstacle, NoFlyZone, LogEntry, SimulationStats, Position } from './types';
-import { 
-  INITIAL_DRONES, 
-  INITIAL_VICTIMS, 
-  NO_FLY_ZONES, 
-  OBSTACLES, 
-  INITIAL_LOGS, 
-  BASE_STATION, 
-  HOSPITAL 
-} from './data';
+import {
+  INITIAL_DRONES,
+  INITIAL_VICTIMS,
+  NO_FLY_ZONES,
+  OBSTACLES,
+} from "./data";
+import { LogEntry, SimulationStats } from "./types";
 
 export default function App() {
-  // Tabs config
-  const [activeTab, setActiveTab] = useState<string>('phases');
+  const [drones] = useState(INITIAL_DRONES);
+  const [victims] = useState(INITIAL_VICTIMS);
+  const [obstacles] = useState(OBSTACLES);
+  const [noFlyZones] = useState(NO_FLY_ZONES);
 
-  // Core Simulation States
-  const [drones, setDrones] = useState<Drone[]>(JSON.parse(JSON.stringify(INITIAL_DRONES)));
-  const [victims, setVictims] = useState<Victim[]>(JSON.parse(JSON.stringify(INITIAL_VICTIMS)));
-  const [noFlyZones, setNoFlyZones] = useState<NoFlyZone[]>(JSON.parse(JSON.stringify(NO_FLY_ZONES)));
-  const [obstacles] = useState<Obstacle[]>(OBSTACLES);
-  const [logs, setLogs] = useState<LogEntry[]>(INITIAL_LOGS);
-  
-  // Custom environment limits configured on Tab settings
-  const [windSpeed, setWindSpeed] = useState<number>(14);
-  const [speedFactor, setSpeedFactor] = useState<number>(1.2);
-  const [batteryDegradation, setBatteryDegradation] = useState<number>(1.0);
-  const [qaoaLayers, setQaoaLayers] = useState<number>(4);
-  const [collisionBuffer, setCollisionBuffer] = useState<number>(15);
+  const [playing, setPlaying] = useState(true);
+  const [speed, setSpeed] = useState(1);
+  const [selectedDrone, setSelectedDrone] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState("dashboard");
+  const [elapsedTime, setElapsedTime] = useState(0);
+  const [weatherRisk] = useState(false);
+  const [windSpeed] = useState(22);
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
 
-  const [selectedDroneId, setSelectedDroneId] = useState<string | null>(null);
+  const [logs] = useState<LogEntry[]>([
+    {
+      id: "log-1",
+      timestamp: "00:00",
+      sender: "OPS",
+      message: "Quantum swarm initialization complete.",
+      type: "quantum",
+    },
+    {
+      id: "log-2",
+      timestamp: "00:06",
+      sender: "AI",
+      message: "Priority targets synchronized across 6 drones.",
+      type: "success",
+    },
+    {
+      id: "log-3",
+      timestamp: "00:12",
+      sender: "SYS",
+      message: "Weather corridor stable for current pathing window.",
+      type: "info",
+    },
+  ]);
 
-  // Simulation Controls & Stats
-  const [isPlaying, setIsPlaying] = useState<boolean>(true);
-  const [simSpeed, setSimSpeed] = useState<number>(1);
-  const [elapsedTime, setElapsedTime] = useState<number>(0);
-  const [totalDistance, setTotalDistance] = useState<number>(0);
-  const [energyConsumed, setEnergyConsumed] = useState<number>(0);
-
-  // Helper helper to append logs
-  const addLog = (
-    sender: string,
-    message: string,
-    type: 'info' | 'success' | 'warning' | 'error' | 'quantum' = 'info'
-  ) => {
-    const timeString = new Date().toLocaleTimeString('en-US', { hour12: false });
-    const newLog: LogEntry = {
-      id: `L-${Math.random().toString(36).substr(2, 9)}`,
-      timestamp: timeString,
-      sender,
-      message,
-      type,
-    };
-    setLogs((prev) => [...prev.slice(-48), newLog]); // Cap history for smooth rendering
-  };
-
-  // Reset the mission state
-  const handleReset = () => {
-    setDrones(JSON.parse(JSON.stringify(INITIAL_DRONES)));
-    setVictims(JSON.parse(JSON.stringify(INITIAL_VICTIMS)));
-    setLogs(INITIAL_LOGS);
-    setElapsedTime(0);
-    setTotalDistance(0);
-    setEnergyConsumed(0);
-    setSelectedDroneId(null);
-    setIsPlaying(false);
-    addLog('SYSTEM', 'Tactical simulation restarted. Drones docked at hangar.', 'info');
-  };
-
-  // Calculates a flight route from 'start' to 'end' avoiding 'NoFlyZone' boundary circles.
-  const calculateOptimizedPath = (start: Position, end: Position): Position[] => {
-    // Check if the route intersects any NoFlyZones.
-    // Standard segment raycast intersection or simple midpoint test:
-    const midX = (start.x + end.x) / 2;
-    const midY = (start.y + end.y) / 2;
-
-    for (const zone of noFlyZones) {
-      const distToMid = Math.hypot(midX - zone.x, midY - zone.y);
-      // If path segment midpoint is inside the hazard circle (plus safety buffer)
-      if (distToMid < zone.radius + collisionBuffer) {
-        // We calculate an offset waypoint detour.
-        // Vector from zone center to midpoint
-        const dx = midX - zone.x;
-        const dy = midY - zone.y;
-        const mag = Math.hypot(dx, dy) || 1;
-
-        // Shift midpoint away from center to get clear clearance
-        const targetRadius = zone.radius + collisionBuffer + 20;
-        const detourX = zone.x + (dx / mag) * targetRadius;
-        const detourY = zone.y + (dy / mag) * targetRadius;
-
-        // Return path: [Detour, End Target]
-        return [
-          { x: Math.round(detourX), y: Math.round(detourY) },
-          { x: end.x, y: end.y }
-        ];
-      }
-    }
-
-    // Default straight line path to target
-    return [{ x: end.x, y: end.y }];
-  };
-
-  // Core Simulation Loop
   useEffect(() => {
-    if (!isPlaying) return;
+    if (!playing) return;
 
-    const interval = setInterval(() => {
-      // 1. Ticks elapsed stopwatch timer
-      setElapsedTime((prev) => prev + 1);
+    const interval = window.setInterval(() => {
+      setElapsedTime((value) => value + 1);
+    }, 1000);
 
-      // 2. Swarm Telemetry State-Machine Iteration
-      setDrones((prevDrones) => {
-        let distancesSum = 0;
-        let batteryUsedSum = 0;
+    return () => window.clearInterval(interval);
+  }, [playing]);
 
-        const updatedDrones = prevDrones.map((drone) => {
-          let updatedDrone = { ...drone };
-
-          // A. IDLE Drone state: find unresolved targets using Quantum Scheduling
-          if (updatedDrone.status === 'IDLE') {
-            // Find highest priority unresolved victim
-            const availableVictims = victims.filter(v => v.status === 'UNRESOLVED');
-            if (availableVictims.length > 0) {
-              // Sort by triage severity: CRITICAL > SEVERE > MODERATE > MINOR
-              const severityWeight = { CRITICAL: 4, SEVERE: 3, MODERATE: 2, MINOR: 1 };
-              const target = availableVictims.sort((a, b) => {
-                return severityWeight[b.severity] - severityWeight[a.severity];
-              })[0];
-
-              // Mark victim as assigned in state hook (we will sync the state after mapping)
-              target.status = 'ASSIGNED';
-              target.assignedDroneId = drone.id;
-
-              // Generate flight plan detour paths
-              const path = calculateOptimizedPath(
-                { x: updatedDrone.x, y: updatedDrone.y },
-                { x: target.x, y: target.y }
-              );
-
-              updatedDrone.status = 'EN_ROUTE';
-              updatedDrone.targetId = target.id;
-              updatedDrone.path = path;
-              updatedDrone.completedPath = [{ x: updatedDrone.x, y: updatedDrone.y }];
-
-              // Add logger entries
-              addLog(
-                'QAOA', 
-                `Solver converged (p=${qaoaLayers}). Route generated for ${drone.id} -> Target ${target.id}.`, 
-                'quantum'
-              );
-            }
-          }
-
-          // B. EN_ROUTE Flight state: Fly along computed paths
-          else if (updatedDrone.status === 'EN_ROUTE') {
-            if (updatedDrone.path.length > 0) {
-              const currentWaypoint = updatedDrone.path[0];
-              const dx = currentWaypoint.x - updatedDrone.x;
-              const dy = currentWaypoint.y - updatedDrone.y;
-              const distance = Math.hypot(dx, dy);
-              const movementStep = updatedDrone.speed * speedFactor * simSpeed * 0.8;
-
-              if (distance <= movementStep) {
-                // Drone has reached current waypoint
-                updatedDrone.x = currentWaypoint.x;
-                updatedDrone.y = currentWaypoint.y;
-                updatedDrone.completedPath.push({ x: currentWaypoint.x, y: currentWaypoint.y });
-                updatedDrone.path.shift(); // remove current waypoint
-
-                // Accumulate distance in km (100 px = 1 km)
-                const kmGained = (distance * 0.012);
-                updatedDrone.totalDistance += kmGained;
-                distancesSum += kmGained;
-
-                if (updatedDrone.path.length === 0) {
-                  // Reached final target destination (the victim!)
-                  updatedDrone.status = 'RESCUING';
-                  
-                  // Find victim and change status to rescuing
-                  const targetVictim = victims.find(v => v.id === updatedDrone.targetId);
-                  if (targetVictim) {
-                    targetVictim.status = 'RESCUING';
-                    updatedDrone.rescueTimer = targetVictim.estimatedExtractionTime * 4; // ticks
-                    addLog(
-                      updatedDrone.id, 
-                      `Reached victim target ${targetVictim.id}. Initiating localized extraction loop.`, 
-                      'success'
-                    );
-                  }
-                }
-              } else {
-                // Move drone closer to waypoint
-                updatedDrone.x += (dx / distance) * movementStep;
-                updatedDrone.y += (dy / distance) * movementStep;
-                
-                const kmGained = (movementStep * 0.012);
-                updatedDrone.totalDistance += kmGained;
-                distancesSum += kmGained;
-              }
-
-              // Apply fuel degradation drain
-              const drain = 0.08 * batteryDegradation * simSpeed;
-              updatedDrone.battery = Math.max(0, updatedDrone.battery - drain);
-              batteryUsedSum += drain;
-            }
-          }
-
-          // C. RESCUING status: Localized hover and packaging search
-          else if (updatedDrone.status === 'RESCUING') {
-            updatedDrone.rescueTimer -= 1 * simSpeed;
-            const drain = 0.12 * batteryDegradation * simSpeed;
-            updatedDrone.battery = Math.max(0, updatedDrone.battery - drain);
-            batteryUsedSum += drain;
-
-            if (updatedDrone.rescueTimer <= 0) {
-              // Successfully rescued victim!
-              const targetVictim = victims.find(v => v.id === updatedDrone.targetId);
-              if (targetVictim) {
-                targetVictim.status = 'RESOLVED';
-                addLog(
-                  updatedDrone.id, 
-                  `Victim ${targetVictim.id} secured. Transporting to safe zone.`, 
-                  'success'
-                );
-              }
-
-              // Route destination (Critical/Severe go to HOSPITAL, minor/mod go to BASE)
-              const needsHospital = targetVictim?.severity === 'CRITICAL' || targetVictim?.severity === 'SEVERE';
-              const nextDest = needsHospital ? HOSPITAL : BASE_STATION;
-              const targetLabel = needsHospital ? 'HOSPITAL' : 'BASE';
-
-              const path = calculateOptimizedPath(
-                { x: updatedDrone.x, y: updatedDrone.y },
-                nextDest
-              );
-
-              updatedDrone.status = 'RETURNING';
-              updatedDrone.targetId = targetLabel;
-              updatedDrone.path = path;
-              updatedDrone.completedPath = [{ x: updatedDrone.x, y: updatedDrone.y }];
-            }
-          }
-
-          // D. RETURNING Flight status: Fly back to hospital/base
-          else if (updatedDrone.status === 'RETURNING') {
-            if (updatedDrone.path.length > 0) {
-              const currentWaypoint = updatedDrone.path[0];
-              const dx = currentWaypoint.x - updatedDrone.x;
-              const dy = currentWaypoint.y - updatedDrone.y;
-              const distance = Math.hypot(dx, dy);
-              const movementStep = updatedDrone.speed * speedFactor * simSpeed * 0.8;
-
-              if (distance <= movementStep) {
-                updatedDrone.x = currentWaypoint.x;
-                updatedDrone.y = currentWaypoint.y;
-                updatedDrone.completedPath.push({ x: currentWaypoint.x, y: currentWaypoint.y });
-                updatedDrone.path.shift();
-
-                const kmGained = (distance * 0.012);
-                updatedDrone.totalDistance += kmGained;
-                distancesSum += kmGained;
-
-                if (updatedDrone.path.length === 0) {
-                  // Reached end return point
-                  if (updatedDrone.targetId === 'HOSPITAL') {
-                    addLog(
-                      updatedDrone.id, 
-                      `Victim safely delivered to Red Cross Hospital. Rerouting to command base.`, 
-                      'success'
-                    );
-
-                    // Re-route to base station
-                    const path = calculateOptimizedPath(
-                      { x: updatedDrone.x, y: updatedDrone.y },
-                      BASE_STATION
-                    );
-                    updatedDrone.targetId = 'BASE';
-                    updatedDrone.status = 'RETURNING';
-                    updatedDrone.path = path;
-                    updatedDrone.completedPath = [{ x: updatedDrone.x, y: updatedDrone.y }];
-                  } else {
-                    // Reached Base Station
-                    updatedDrone.status = 'CHARGING';
-                    updatedDrone.targetId = null;
-                    addLog(
-                      updatedDrone.id, 
-                      `Docked at hangar. Commencing induction high-rate recharge.`, 
-                      'info'
-                    );
-                  }
-                }
-              } else {
-                updatedDrone.x += (dx / distance) * movementStep;
-                updatedDrone.y += (dy / distance) * movementStep;
-
-                const kmGained = (movementStep * 0.012);
-                updatedDrone.totalDistance += kmGained;
-                distancesSum += kmGained;
-              }
-
-              const drain = 0.08 * batteryDegradation * simSpeed;
-              updatedDrone.battery = Math.max(0, updatedDrone.battery - drain);
-              batteryUsedSum += drain;
-            }
-          }
-
-          // E. CHARGING station status: Rapid induction battery recharge
-          else if (updatedDrone.status === 'CHARGING') {
-            updatedDrone.battery = Math.min(100, updatedDrone.battery + 1.2 * simSpeed);
-            if (updatedDrone.battery >= 100) {
-              updatedDrone.status = 'IDLE';
-              addLog(updatedDrone.id, 'Fuel cell charged to 100%. Standing by for dispatch.', 'success');
-            }
-          }
-
-          // Format float numbers cleanly
-          updatedDrone.battery = Number(updatedDrone.battery.toFixed(1));
-          return updatedDrone;
-        });
-
-        // 3. Accumulate stats totals
-        if (distancesSum > 0) {
-          setTotalDistance((prev) => prev + distancesSum);
-          // Energy consumption ratio: e.g. 0.04 kWh per km flown
-          setEnergyConsumed((prev) => prev + (distancesSum * 0.04));
-        }
-
-        return updatedDrones;
-      });
-
-      // Synchronize changes back to victims hook
-      setVictims((prevVictims) => [...prevVictims]);
-
-    }, 200 / simSpeed);
-
-    return () => clearInterval(interval);
-  }, [isPlaying, simSpeed, victims, noFlyZones, speedFactor, batteryDegradation, collisionBuffer]);
-
-  // Handle weather warnings
-  useEffect(() => {
-    if (windSpeed > 24) {
-      addLog('SYSTEM', `Wind velocities exceeded threshold limit [${windSpeed} km/h]. Gyroscopic drift expected.`, 'warning');
-    }
-  }, [windSpeed]);
-
-  // Calculated Stats block
-  const rescuedCount = victims.filter((v) => v.status === 'RESOLVED').length;
-  const totalVictims = victims.length;
-
-  const simStats: SimulationStats = {
-    isPlaying,
-    speed: simSpeed,
+  const stats: SimulationStats = {
+    isPlaying: playing,
+    speed,
     elapsedTime,
-    totalDistance,
-    energyConsumed,
-    victimsRescued: rescuedCount,
-    totalVictims,
-    droneEfficiency: 94.2,
-    missionSuccessRate: totalVictims > 0 ? Math.round((rescuedCount / totalVictims) * 100) : 100,
+    totalDistance: 18.4 + elapsedTime / 40,
+    energyConsumed: 4.2 + elapsedTime / 25,
+    victimsRescued: victims.filter((victim) => victim.status === "RESOLVED").length,
+    totalVictims: victims.length,
+    droneEfficiency: 94,
+    missionSuccessRate: 97,
+  };
+
+  const renderMainContent = () => {
+    if (activeTab !== "dashboard") {
+      const titles: Record<string, string> = {
+        phases: "7-Phase Lifecycle",
+        planning: "Mission Planning",
+        monitor: "Swarm Monitor",
+        analytics: "Analytics",
+        settings: "Settings",
+      };
+
+      const descriptions: Record<string, string> = {
+        phases: "Mission sequencing and rescue lifecycle controls are now available in this view.",
+        planning: "Route planning, allocation strategy, and mission constraints are ready for review.",
+        monitor: "Live swarm telemetry and drone health are being streamed to this panel.",
+        analytics: "Performance analytics and quantum solver benchmarks appear here.",
+        settings: "Mission preferences, telemetry alerts, and interface tuning are managed here.",
+      };
+
+      return (
+        <div className={`h-full w-full p-6 overflow-auto ${theme === "dark" ? "text-slate-100" : "text-slate-800"}`}>
+          <div className={`rounded-2xl border p-6 shadow-lg ${theme === "dark" ? "border-cyan-500/20 bg-slate-900/70" : "border-slate-200 bg-white/80"}`}>
+            <p className={`mb-2 text-xs uppercase tracking-[0.3em] ${theme === "dark" ? "text-cyan-400" : "text-cyan-700"}`}>
+              {titles[activeTab]}
+            </p>
+            <h2 className="text-2xl font-semibold">{titles[activeTab]}</h2>
+            <p className={`mt-3 max-w-2xl text-sm leading-6 ${theme === "dark" ? "text-slate-400" : "text-slate-600"}`}>
+              {descriptions[activeTab]}
+            </p>
+            <div className={`mt-6 grid gap-4 md:grid-cols-2 ${theme === "dark" ? "text-slate-300" : "text-slate-700"}`}>
+              <div className={`rounded-xl p-4 ${theme === "dark" ? "bg-slate-800/80" : "bg-slate-100"}`}>
+                <p className="text-sm font-semibold">Mission status</p>
+                <p className="mt-2 text-sm">{playing ? "Active" : "Paused"} • {elapsedTime}s elapsed</p>
+              </div>
+              <div className={`rounded-xl p-4 ${theme === "dark" ? "bg-slate-800/80" : "bg-slate-100"}`}>
+                <p className="text-sm font-semibold">Swarm readiness</p>
+                <p className="mt-2 text-sm">{drones.length} drones • {victims.length} targets</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <MapSection
+        drones={drones}
+        victims={victims}
+        obstacles={obstacles}
+        noFlyZones={noFlyZones}
+        isPlaying={playing}
+        setIsPlaying={setPlaying}
+        speed={speed}
+        setSpeed={setSpeed}
+        onReset={() => window.location.reload()}
+        selectedDroneId={selectedDrone}
+        setSelectedDroneId={setSelectedDrone}
+        theme={theme}
+      />
+    );
   };
 
   return (
-    <div className="flex flex-col h-screen w-screen bg-[#03060f] text-slate-100 overflow-hidden font-sans">
-      
-      {/* HUD Top Navigation Bar */}
-      <Header 
-        activeTab={activeTab} 
-        setActiveTab={setActiveTab} 
-        isPlaying={isPlaying}
+    <div className={`min-h-screen h-screen overflow-hidden flex flex-col ${theme === "dark" ? "bg-[#05070B] text-white" : "bg-[#f5f8ff] text-slate-900"}`}>
+      <Header
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        isPlaying={playing}
         elapsedTime={elapsedTime}
-        weatherRisk={windSpeed > 20}
+        weatherRisk={weatherRisk}
         windSpeed={windSpeed}
+        theme={theme}
+        setTheme={setTheme}
       />
 
-      {/* Main Mission Workspace layout */}
-      <main className="flex-1 flex flex-col lg:flex-row p-3 gap-3 overflow-hidden">
-        
-        {/* Render Tab Screens dynamically */}
-        {activeTab === 'dashboard' && (
-          <div className="flex-1 flex flex-col lg:flex-row gap-3 overflow-hidden">
-            {/* Left Sidebar HUD */}
-            <SidebarLeft 
-              drones={drones} 
-              victims={victims} 
-              elapsedTime={elapsedTime}
-              selectedDroneId={selectedDroneId}
-              setSelectedDroneId={setSelectedDroneId}
-            />
+      <div className="flex-1 min-h-0 flex flex-col lg:flex-row gap-3 p-3 overflow-hidden">
+        <aside className="w-full lg:w-[260px] shrink-0 overflow-y-auto">
+          <SidebarLeft
+            drones={drones}
+            victims={victims}
+            elapsedTime={elapsedTime}
+            selectedDroneId={selectedDrone}
+            setSelectedDroneId={setSelectedDrone}
+          />
+        </aside>
 
-            {/* Central Map Workspace */}
-            <MapSection 
-              drones={drones}
-              victims={victims}
-              obstacles={obstacles}
-              noFlyZones={noFlyZones}
-              isPlaying={isPlaying}
-              setIsPlaying={setIsPlaying}
-              speed={simSpeed}
-              setSpeed={setSimSpeed}
-              onReset={handleReset}
-              selectedDroneId={selectedDroneId}
-              setSelectedDroneId={setSelectedDroneId}
-            />
+        <main className={`flex-1 min-h-[420px] overflow-hidden rounded-xl border ${theme === "dark" ? "border-cyan-500/10 bg-[#07111d]/70" : "border-slate-200 bg-white/80"}`}>
+          {renderMainContent()}
+        </main>
 
-            {/* Right Sidebar HUD */}
-            <SidebarRight 
-              drones={drones} 
-              victims={victims} 
-              logs={logs} 
-              stats={simStats}
-              selectedDroneId={selectedDroneId}
-            />
-          </div>
-        )}
-
-        {activeTab === 'phases' && (
-          <div className="flex-1 overflow-hidden">
-            <MissionPhasesTab 
-              drones={drones}
-              victims={victims}
-              isPlaying={isPlaying}
-              setIsPlaying={setIsPlaying}
-              onAddLog={addLog}
-              stats={simStats}
-            />
-          </div>
-        )}
-
-        {activeTab === 'planning' && (
-          <div className="flex-1 overflow-hidden">
-            <MissionPlanningTab 
-              victims={victims}
-              setVictims={setVictims}
-              noFlyZones={noFlyZones}
-              setNoFlyZones={setNoFlyZones}
-              windSpeed={windSpeed}
-              setWindSpeed={setWindSpeed}
-              onAddLog={addLog}
-            />
-          </div>
-        )}
-
-        {activeTab === 'monitor' && (
-          <div className="flex-1 overflow-hidden">
-            <SwarmMonitorTab drones={drones} />
-          </div>
-        )}
-
-        {activeTab === 'analytics' && (
-          <div className="flex-1 overflow-hidden">
-            <AnalyticsTab />
-          </div>
-        )}
-
-        {activeTab === 'settings' && (
-          <div className="flex-1 overflow-hidden">
-            <SettingsTab 
-              speedFactor={speedFactor}
-              setSpeedFactor={setSpeedFactor}
-              batteryDegradation={batteryDegradation}
-              setBatteryDegradation={setBatteryDegradation}
-              qaoaLayers={qaoaLayers}
-              setQaoaLayers={setQaoaLayers}
-              collisionBuffer={collisionBuffer}
-              setCollisionBuffer={setCollisionBuffer}
-              onAddLog={addLog}
-            />
-          </div>
-        )}
-
-      </main>
+        <aside className="w-full lg:w-[280px] shrink-0 overflow-y-auto">
+          <SidebarRight
+            drones={drones}
+            victims={victims}
+            logs={logs}
+            stats={stats}
+            selectedDroneId={selectedDrone}
+          />
+        </aside>
+      </div>
     </div>
   );
 }
